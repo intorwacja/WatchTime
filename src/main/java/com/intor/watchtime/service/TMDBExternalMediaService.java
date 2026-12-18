@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -30,8 +29,7 @@ class TMDBExternalMediaService implements ExternalMediaService {
     @Override
     public MediaPageResponse getTrendingAll(TimeWindow timeWindow, int page) {
         TMDBPage<TMDBResponse> tmdbPage = tmdbClient.getTrendingAll(toTmdb(timeWindow), page);
-        Set<Long> watchedMediaIds = getWatchedMediaIds(tmdbPage);
-        return tmdbMediaMapper.toMediaPageResponse(tmdbPage, watchedMediaIds);
+        return toPageResponse(tmdbPage);
     }
 
     private TMDBClient.TimeWindow toTmdb(TimeWindow timeWindow) {
@@ -64,12 +62,22 @@ class TMDBExternalMediaService implements ExternalMediaService {
     @Override
     public MediaPageResponse search(String query, int page) {
         TMDBPage<TMDBResponse> tmdbPage = tmdbClient.searchAll(query, page);
-        return tmdbMediaMapper.toMediaPageResponse(tmdbPage, getWatchedMediaIds(tmdbPage));
+        return toPageResponse(tmdbPage);
     }
 
-    private Set<Long> getWatchedMediaIds(TMDBPage<TMDBResponse> tmdbPage) {
-        return watchStatsService.getWatchedExternalIds(
-                tmdbPage.results().stream().filter(Objects::nonNull).map(TMDBResponse::getId).collect(Collectors.toSet()), provider
+    private MediaPageResponse toPageResponse(TMDBPage<TMDBResponse> tmdbPage) {
+        return tmdbMediaMapper.toMediaPageResponse(
+                tmdbPage,
+                getWatchedIds(tmdbPage, TMDBResponse.TMDBMovieResponse.class, true),
+                getWatchedIds(tmdbPage, TMDBResponse.TMDBSeriesResponse.class, false)
         );
+    }
+
+    private Set<Long> getWatchedIds(TMDBPage<TMDBResponse> tmdbPage, Class<? extends TMDBResponse> type, boolean isMovie) {
+        Set<Long> ids = tmdbPage.results().stream()
+                .filter(type::isInstance)
+                .map(TMDBResponse::getId)
+                .collect(Collectors.toSet());
+        return watchStatsService.getWatchedExternalIds(ids, provider, isMovie);
     }
 }

@@ -108,10 +108,12 @@ public interface WatchRepository extends JpaRepository<Watch, UUID> {
       SELECT DISTINCT m.externalShowId FROM Watch w JOIN w.media m
       WHERE m.provider = :provider
         AND m.externalShowId IN :externalIds
+        AND m.isMovie = :isMovie
         AND w.user.id = :userId
   """)
     Set<Long> findWatchedExternalIds(@Param("externalIds") Set<Long> externalIds,
                                      @Param("provider") Provider provider,
+                                     @Param("isMovie") boolean isMovie,
                                      @Param("userId") UUID userId);
 
     @Modifying
@@ -183,6 +185,7 @@ public interface WatchRepository extends JpaRepository<Watch, UUID> {
       FROM Watch w JOIN w.media m
       WHERE m.provider = :provider
         AND m.externalShowId = :externalMediaId
+        AND m.isMovie = true
         AND w.user.id = :userId
       GROUP BY m.id
   """)
@@ -199,6 +202,7 @@ public interface WatchRepository extends JpaRepository<Watch, UUID> {
       FROM Watch w JOIN w.media m
       WHERE m.provider = :provider
         AND m.externalShowId = :externalMediaId
+        AND m.isMovie = false
         AND w.user.id = :userId
       GROUP BY m.id
   """)
