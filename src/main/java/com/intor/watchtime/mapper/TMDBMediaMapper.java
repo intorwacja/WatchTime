@@ -13,12 +13,12 @@ import java.util.stream.Collectors;
 @Component
 public class TMDBMediaMapper {
 
-    public MediaPageResponse toMediaPageResponse(TMDBPage<TMDBResponse> page, Set<Long> watchedMediaIds) {
+    public MediaPageResponse toMediaPageResponse(TMDBPage<TMDBResponse> page, Set<Long> watchedMovieIds, Set<Long> watchedSeriesIds) {
         return new MediaPageResponse(
                 page.page(),
                 page.results().stream()
                         .filter(Objects::nonNull)
-                        .map(r -> toMediaResponse(r, watchedMediaIds))
+                        .map(r -> toMediaResponse(r, r instanceof TMDBResponse.TMDBMovieResponse ? watchedMovieIds : watchedSeriesIds))
                         .toList(),
                 page.totalPages(),
                 page.totalResults()

@@ -62,7 +62,7 @@ public class WatchService {
     @Transactional
     public WatchResponse create(WatchRequest request) {
         User user = currentUserService.get();
-        Media media = mediaRepository.findByExternalShowIdAndProvider(request.externalMediaId(), provider)
+        Media media = mediaRepository.findByExternalShowIdAndProviderAndIsMovie(request.externalMediaId(), provider, request.isMovie())
                 .orElseGet(() -> createMedia(request.externalMediaId(), request.isMovie()));
         Episode episode = request.isMovie()
                 ? null
@@ -75,7 +75,7 @@ public class WatchService {
     @Transactional
     public List<WatchResponse> createForSeason(WatchSeasonRequest request) {
         User user = currentUserService.get();
-        Media media = mediaRepository.findByExternalShowIdAndProvider(request.externalMediaId(), provider)
+        Media media = mediaRepository.findByExternalShowIdAndProviderAndIsMovie(request.externalMediaId(), provider, false)
                 .orElseGet(() -> createMedia(request.externalMediaId(), false));
         SeasonDetailsResponse season = externalMediaService.getSeasonDetails(
                 media.getExternalShowId(), request.seasonNumber());
@@ -161,8 +161,9 @@ public class WatchService {
     public WatchResponse update(UUID id, WatchRequest request) {
         Watch watch = watchRepository.findByIdAndUserId(id, currentUserService.get().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Watch", id));
-        if (watch.getMedia().getExternalShowId() != request.externalMediaId()) {
-            Media media = mediaRepository.findByExternalShowIdAndProvider(request.externalMediaId(), provider)
+        if (watch.getMedia().getExternalShowId() != request.externalMediaId()
+                || watch.getMedia().isMovie() != request.isMovie()) {
+            Media media = mediaRepository.findByExternalShowIdAndProviderAndIsMovie(request.externalMediaId(), provider, request.isMovie())
                     .orElseGet(() -> createMedia(request.externalMediaId(), request.isMovie()));
             watch.setMedia(media);
         }
