@@ -1,5 +1,7 @@
 package com.intor.watchtime.config.auth;
 
+import com.intor.watchtime.service.auth.CustomOidcUserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,13 +10,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -22,9 +26,10 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
+import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +46,12 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins}")
     private List<String> allowedOrigins;
 
+    @Value("${spring.security.oauth2.client.provider.auth0.issuer-uri}")
+    private String issuerUri;
+
+    @Value("${spring.security.oauth2.client.registration.auth0.client-id}")
+    private String clientId;
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) {
         http
@@ -54,7 +65,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/media/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(oauth2 -> oauth2
-                        .defaultSuccessUrl(frontendUrl, true))
+                        .defaultSuccessUrl(frontendUrl, true)
+                        .failureHandler(this::handleLoginFailure))
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
                         .logoutSuccessHandler(logoutSuccessHandler()))
@@ -74,6 +86,37 @@ public class SecurityConfig {
             response.getWriter().write(objectMapper.writeValueAsString(Map.of("logoutUrl", url)));
         });
         return handler;
+    }
+
+    private void handleLoginFailure(HttpServletRequest request, HttpServletResponse response,
+                                    AuthenticationException exception) throws IOException {
+        if (isEmailNotVerified(exception)) {
+            response.sendRedirect(auth0LogoutUrl(authErrorUrl(CustomOidcUserService.EMAIL_NOT_VERIFIED)));
+            return;
+        }
+        response.sendRedirect(authErrorUrl("login_failed"));
+    }
+
+    private boolean isEmailNotVerified(AuthenticationException exception) {
+        return exception instanceof OAuth2AuthenticationException oauth2Exception
+                && CustomOidcUserService.EMAIL_NOT_VERIFIED.equals(oauth2Exception.getError().getErrorCode());
+    }
+
+    private String authErrorUrl(String code) {
+        return UriComponentsBuilder.fromUriString(frontendUrl)
+                .replacePath("/")
+                .queryParam("auth_error", code)
+                .toUriString();
+    }
+
+    private String auth0LogoutUrl(String returnTo) {
+        return UriComponentsBuilder.fromUriString(issuerUri)
+                .replacePath("/v2/logout")
+                .queryParam("client_id", "{clientId}")
+                .queryParam("returnTo", "{returnTo}")
+                .encode()
+                .buildAndExpand(clientId, returnTo)
+                .toUriString();
     }
 
     @Bean
