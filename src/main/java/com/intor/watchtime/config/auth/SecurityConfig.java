@@ -4,6 +4,7 @@ import com.intor.watchtime.service.auth.CustomOidcUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,6 +36,7 @@ import java.util.Map;
 
 @Configuration
 @RequiredArgsConstructor
+@Slf4j
 public class SecurityConfig {
 
     private final ClientRegistrationRepository clientRegistrationRepository;
@@ -94,6 +96,7 @@ public class SecurityConfig {
             response.sendRedirect(auth0LogoutUrl(authErrorUrl(CustomOidcUserService.EMAIL_NOT_VERIFIED)));
             return;
         }
+        log.warn("Login failed", exception);
         response.sendRedirect(authErrorUrl("login_failed"));
     }
 
