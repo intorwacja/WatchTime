@@ -9,6 +9,7 @@ import com.intor.watchtime.repository.projection.UserCountsProjection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ public class AdminService {
     private final UserRepository userRepository;
     private final WatchRepository watchRepository;
 
+    @Transactional(readOnly = true)
     public AdminStatsResponse getStats(String zone, int days) {
         if (!ZoneId.getAvailableZoneIds().contains(zone)) {
             throw new InvalidRequestException("Unknown time zone: " + zone + ". Use a region id like Europe/Warsaw");
