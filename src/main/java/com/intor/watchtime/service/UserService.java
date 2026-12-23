@@ -3,13 +3,17 @@ package com.intor.watchtime.service;
 import com.intor.watchtime.entity.User;
 import com.intor.watchtime.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
 
     private final UserRepository userRepository;
@@ -32,5 +36,10 @@ public class UserService {
         user.setPictureUrl(oidcUser.getPicture());
 
         userRepository.save(user);
+    }
+
+    @Transactional
+    public void delete(UUID userId) {
+        userRepository.deleteById(userId);
     }
 }

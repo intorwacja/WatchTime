@@ -1,8 +1,8 @@
 package com.intor.watchtime.config.auth;
 
 import com.intor.watchtime.entity.Role;
+import com.intor.watchtime.exception.LoginDeniedException;
 import com.intor.watchtime.service.CurrentUserService;
-import com.intor.watchtime.service.auth.CustomOidcUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
@@ -72,6 +74,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").access((_, _) -> new AuthorizationDecision(isCurrentUserAdmin()))
                         .anyRequest().authenticated())
                 .oauth2Login(oauth2 -> oauth2
+                        .authorizationEndpoint(endpoint -> endpoint
+                                .authorizationRequestResolver(loginPromptResolver()))
                         .defaultSuccessUrl(frontendUrl, true)
                         .failureHandler(this::handleLoginFailure))
                 .logout(logout -> logout
@@ -103,17 +107,12 @@ public class SecurityConfig {
 
     private void handleLoginFailure(HttpServletRequest request, HttpServletResponse response,
                                     AuthenticationException exception) throws IOException {
-        if (isEmailNotVerified(exception)) {
-            response.sendRedirect(auth0LogoutUrl(authErrorUrl(CustomOidcUserService.EMAIL_NOT_VERIFIED)));
+        if (exception instanceof LoginDeniedException denied) {
+            response.sendRedirect(auth0LogoutUrl(authErrorUrl(denied.getCode())));
             return;
         }
         log.warn("Login failed", exception);
         response.sendRedirect(authErrorUrl("login_failed"));
-    }
-
-    private boolean isEmailNotVerified(AuthenticationException exception) {
-        return exception instanceof OAuth2AuthenticationException oauth2Exception
-                && CustomOidcUserService.EMAIL_NOT_VERIFIED.equals(oauth2Exception.getError().getErrorCode());
     }
 
     private String authErrorUrl(String code) {
@@ -144,5 +143,15 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    private OAuth2AuthorizationRequestResolver loginPromptResolver() {
+        DefaultOAuth2AuthorizationRequestResolver resolver = new DefaultOAuth2AuthorizationRequestResolver(
+                clientRegistrationRepository,
+                OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
+
+        resolver.setAuthorizationRequestCustomizer(request ->
+                request.additionalParameters(params -> params.put("prompt", "login")));
+        return resolver;
     }
 }

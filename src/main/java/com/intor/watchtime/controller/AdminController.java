@@ -1,5 +1,6 @@
 package com.intor.watchtime.controller;
 
+import com.intor.watchtime.dto.request.UpdateBlockedRequest;
 import com.intor.watchtime.dto.request.UpdateRoleRequest;
 import com.intor.watchtime.dto.response.AdminStatsResponse;
 import com.intor.watchtime.dto.response.AdminUserPageResponse;
@@ -42,5 +43,29 @@ public class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateRole(@PathVariable UUID id, @Valid @RequestBody UpdateRoleRequest request) {
         adminService.updateRole(id, request.role());
+    }
+
+    @DeleteMapping("/users/{id}/sessions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void signOutEverywhere(@PathVariable UUID id) {
+        adminService.signOutEverywhere(id);
+    }
+
+    @PutMapping("/users/{id}/blocked")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateBlocked(@PathVariable UUID id, @Valid @RequestBody UpdateBlockedRequest request) {
+        adminService.updateBlocked(id, request.blocked());
+    }
+
+    @PostMapping("/users/{id}/password-reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void forcePasswordReset(@PathVariable UUID id) {
+        adminService.forcePasswordReset(id);
+    }
+
+    @DeleteMapping("/users/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteUser(@PathVariable UUID id) {
+        adminService.deleteUser(id);
     }
 }

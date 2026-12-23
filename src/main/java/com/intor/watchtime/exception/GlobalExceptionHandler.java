@@ -3,6 +3,7 @@ package com.intor.watchtime.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -53,5 +54,11 @@ public class GlobalExceptionHandler {
     ProblemDetail handleSelfModification(SelfModificationException exception) {
         log.warn("Rejected admin action: {}", exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler({IdentityProviderException.class, OAuth2AuthorizationException.class})
+    ProblemDetail handleIdentityProvider(RuntimeException exception) {
+        log.warn("Identity provider failed: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "Identity provider is currently unavailable");
     }
 }

@@ -1,9 +1,11 @@
 package com.intor.watchtime.service;
 
+import com.intor.watchtime.config.auth.Auth0ManagementClient;
 import com.intor.watchtime.dto.response.AdminStatsResponse;
 import com.intor.watchtime.dto.response.AdminUserPageResponse;
 import com.intor.watchtime.entity.AdminUserStats;
 import com.intor.watchtime.entity.Role;
+import com.intor.watchtime.entity.SignInMethod;
 import com.intor.watchtime.entity.User;
 import com.intor.watchtime.exception.InvalidRequestException;
 import com.intor.watchtime.exception.ResourceNotFoundException;
@@ -14,6 +16,8 @@ import com.intor.watchtime.repository.UserRepository;
 import com.intor.watchtime.repository.WatchRepository;
 import com.intor.watchtime.repository.projection.AdminWatchTotalsProjection;
 import com.intor.watchtime.repository.projection.UserCountsProjection;
+import com.intor.watchtime.service.auth.Auth0PasswordService;
+import com.intor.watchtime.service.auth.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.*;
@@ -36,6 +40,10 @@ public class AdminService {
     private final AdminUserMapper adminUserMapper;
     private final AdminUserStatsRepository adminUserStatsRepository;
     private final CurrentUserService currentUserService;
+    private final UserSessionService userSessionService;
+    private final Auth0PasswordService auth0PasswordService;
+    private final UserService userService;
+    private final Auth0ManagementClient auth0ManagementClient;
 
     @Transactional(readOnly = true)
     public AdminStatsResponse getStats(String zone, int days) {
@@ -107,6 +115,52 @@ public class AdminService {
         User user = getOtherUser(userId);
         user.setRole(role);
         log.info("Updated role: {} for user {}", role, userId);
+    }
+
+    public void signOutEverywhere(UUID userId) {
+        User user = getOtherUser(userId);
+        int ended = userSessionService.endAllSessions(user);
+        log.info("Signed out user {} from {} sessions", userId, ended);
+    }
+
+    @Transactional
+    public void updateBlocked(UUID userId, boolean blocked) {
+        User user = getOtherUser(userId);
+        user.setBlocked(blocked);
+
+        if (blocked) {
+            userSessionService.endAllSessions(user);
+        }
+
+        log.info("Set blocked: {} for user {}", blocked, userId);
+    }
+
+    public void forcePasswordReset(UUID userId) {
+        User user = getOtherUser(userId);
+        if (SignInMethod.from(user.getSubject()) != SignInMethod.PASSWORD) {
+            throw new InvalidRequestException("This user does not sign in with a password");
+        }
+        if (userRepository.existsBlocked(user.getIssuer(), user.getSubject(), user.getEmail())) {
+            throw new InvalidRequestException("This user is blocked and cannot sign in");
+        }
+
+        auth0PasswordService.invalidatePassword(user);
+        userSessionService.endAllSessions(user);
+        auth0PasswordService.sendResetEmail(user);
+        log.info("Forced password reset for user {}", userId);
+    }
+
+    @Transactional
+    public void deleteUser(UUID userId) {
+        User user = getOtherUser(userId);
+        if (!user.isBlocked()) {
+            throw new InvalidRequestException("Block the user before deleting the account");
+        }
+
+        auth0ManagementClient.deleteUser(user.getSubject());
+        userSessionService.endAllSessions(user);
+        userService.delete(userId);
+        log.info("Deleted user {}", userId);
     }
 
     private User getOtherUser(UUID userId) {

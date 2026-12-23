@@ -1,6 +1,7 @@
 package com.intor.watchtime.dto.response;
 
 import com.intor.watchtime.entity.Role;
+import com.intor.watchtime.entity.SignInMethod;
 
 import java.time.Instant;
 import java.util.List;
@@ -21,7 +22,7 @@ public record AdminUserPageResponse(
             String pictureUrl,
             Role role,
             boolean blocked,
-            String signInMethod,
+            SignInMethod signInMethod,
             Instant createdAt,
             Instant lastWatchedAt,
             long watches,

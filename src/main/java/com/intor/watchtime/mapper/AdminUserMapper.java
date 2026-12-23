@@ -2,6 +2,7 @@ package com.intor.watchtime.mapper;
 
 import com.intor.watchtime.dto.response.AdminUserPageResponse;
 import com.intor.watchtime.entity.AdminUserStats;
+import com.intor.watchtime.entity.SignInMethod;
 import com.intor.watchtime.repository.projection.UserFilterCountsProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
@@ -28,22 +29,11 @@ public class AdminUserMapper {
                 user.getPictureUrl(),
                 user.getRole(),
                 user.isBlocked(),
-                signInMethod(user.getSubject()),
+                SignInMethod.from(user.getSubject()),
                 user.getCreatedAt(),
                 user.getLastWatchedAt(),
                 user.getWatches(),
                 user.getMinutesWatched()
         );
-    }
-
-    private String signInMethod(String subject) {
-        String provider = subject.split("\\|", 2)[0];
-
-        return switch (provider) {
-            case "google-oauth2" -> "GOOGLE";
-            case "apple" -> "APPLE";
-            case "auth0" -> "PASSWORD";
-            default -> "OTHER";
-        };
     }
 }

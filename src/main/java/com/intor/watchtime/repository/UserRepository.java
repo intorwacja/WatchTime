@@ -35,4 +35,14 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     FROM User u
     """)
     UserFilterCountsProjection countUsersByFilter();
+
+    @Query("""
+    SELECT COUNT(u) > 0
+    FROM User u
+    WHERE u.blocked = true
+      AND ((u.issuer = :issuer AND u.subject = :subject) OR LOWER(u.email) = LOWER(:email))
+    """)
+    boolean existsBlocked(@Param("issuer") String issuer,
+                          @Param("subject") String subject,
+                          @Param("email") String email);
 }
