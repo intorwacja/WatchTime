@@ -27,5 +27,21 @@
         "en": "Minor improvements to watches."
       }
     ]
+  },
+  {
+    "id": 3,
+    "version": "1.0.0-beta.5",
+    "date": "2026-12-23",
+    "title": {
+      "en": "Email verification and fixes"
+    },
+    "changes": [
+      {
+        "en": "Added email verification during sign-up."
+      },
+      {
+        "en": "Fixed an issue where some movies and series could get mixed up."
+      }
+    ]
   }
 ]

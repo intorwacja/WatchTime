@@ -37,6 +37,14 @@ public class User {
 
     private int lastSeenChangelogId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private Role role = Role.USER;
+
+    @Column(nullable = false)
+    private boolean blocked;
+
     @Column(updatable = false)
     private Instant createdAt;
 
