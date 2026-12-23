@@ -48,4 +48,10 @@ public class GlobalExceptionHandler {
         log.warn("External media provider failed: {}", exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "Media provider is currently unavailable");
     }
+
+    @ExceptionHandler(SelfModificationException.class)
+    ProblemDetail handleSelfModification(SelfModificationException exception) {
+        log.warn("Rejected admin action: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
 }

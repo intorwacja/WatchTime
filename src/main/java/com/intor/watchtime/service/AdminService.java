@@ -3,7 +3,11 @@ package com.intor.watchtime.service;
 import com.intor.watchtime.dto.response.AdminStatsResponse;
 import com.intor.watchtime.dto.response.AdminUserPageResponse;
 import com.intor.watchtime.entity.AdminUserStats;
+import com.intor.watchtime.entity.Role;
+import com.intor.watchtime.entity.User;
 import com.intor.watchtime.exception.InvalidRequestException;
+import com.intor.watchtime.exception.ResourceNotFoundException;
+import com.intor.watchtime.exception.SelfModificationException;
 import com.intor.watchtime.mapper.AdminUserMapper;
 import com.intor.watchtime.repository.AdminUserStatsRepository;
 import com.intor.watchtime.repository.UserRepository;
@@ -11,6 +15,7 @@ import com.intor.watchtime.repository.WatchRepository;
 import com.intor.watchtime.repository.projection.AdminWatchTotalsProjection;
 import com.intor.watchtime.repository.projection.UserCountsProjection;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +25,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminService {
@@ -28,6 +35,7 @@ public class AdminService {
     private final WatchRepository watchRepository;
     private final AdminUserMapper adminUserMapper;
     private final AdminUserStatsRepository adminUserStatsRepository;
+    private final CurrentUserService currentUserService;
 
     @Transactional(readOnly = true)
     public AdminStatsResponse getStats(String zone, int days) {
@@ -92,5 +100,20 @@ public class AdminService {
         };
 
         return sort.and(Sort.by("id"));
+    }
+
+    @Transactional
+    public void updateRole(UUID userId, Role role) {
+        User user = getOtherUser(userId);
+        user.setRole(role);
+        log.info("Updated role: {} for user {}", role, userId);
+    }
+
+    private User getOtherUser(UUID userId) {
+        if (currentUserService.get().getId().equals(userId)) {
+            throw new SelfModificationException();
+        }
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
     }
 }
