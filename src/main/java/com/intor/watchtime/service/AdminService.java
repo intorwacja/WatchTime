@@ -1,13 +1,17 @@
 package com.intor.watchtime.service;
 
 import com.intor.watchtime.dto.response.AdminStatsResponse;
+import com.intor.watchtime.dto.response.AdminUserPageResponse;
+import com.intor.watchtime.entity.AdminUserStats;
 import com.intor.watchtime.exception.InvalidRequestException;
+import com.intor.watchtime.mapper.AdminUserMapper;
+import com.intor.watchtime.repository.AdminUserStatsRepository;
 import com.intor.watchtime.repository.UserRepository;
 import com.intor.watchtime.repository.WatchRepository;
 import com.intor.watchtime.repository.projection.AdminWatchTotalsProjection;
 import com.intor.watchtime.repository.projection.UserCountsProjection;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,12 +19,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 public class AdminService {
     private final UserRepository userRepository;
     private final WatchRepository watchRepository;
+    private final AdminUserMapper adminUserMapper;
+    private final AdminUserStatsRepository adminUserStatsRepository;
 
     @Transactional(readOnly = true)
     public AdminStatsResponse getStats(String zone, int days) {
@@ -36,7 +43,7 @@ public class AdminService {
         UserCountsProjection userCountsProjection = userRepository.countUsersSince(from);
         AdminWatchTotalsProjection adminWatchTotalsProjection = watchRepository.findTotalsSince(from);
         List<AdminStatsResponse.TopTitleResponse> topTitles = watchRepository.findTopTitles(from, Limit.of(5)).stream()
-                .map(t -> new AdminStatsResponse.TopTitleResponse(t.title(), t.isMovie(), t.watches()))
+                .map(t -> new AdminStatsResponse.TopTitleResponse(t.title(), t.isMovie(), t.viewers()))
                 .toList();
         List<AdminStatsResponse.DailyWatchesResponse> dailyWatches = watchRepository
                 .findDailyWatches(zoneId.getId(), fromDay, today, from).stream()
@@ -53,5 +60,37 @@ public class AdminService {
                 .topTitles(topTitles)
                 .dailyWatches(dailyWatches).build();
 
+    }
+
+    @Transactional(readOnly = true)
+    public AdminUserPageResponse getUsers(String q, UserFilter filter, Pageable pageable) {
+        Pageable sorted = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                toUserSort(pageable.getSort()));
+
+        Page<AdminUserStats> users = adminUserStatsRepository.search(
+                "%" + q.trim().toLowerCase(Locale.ROOT) + "%",
+                filter == UserFilter.ADMINS,
+                filter == UserFilter.BLOCKED,
+                sorted);
+
+        return adminUserMapper.toPageResponse(users, userRepository.countUsersByFilter());
+    }
+
+    private static Sort toUserSort(Sort requested) {
+        Sort.Order order = requested.stream().findFirst().orElse(Sort.Order.desc("joined"));
+        Sort.Direction direction = order.getDirection();
+
+        Sort sort = switch (order.getProperty()) {
+            case "joined" -> Sort.by(direction, "createdAt");
+            case "name" -> Sort.by(new Sort.Order(direction, "displayName").ignoreCase());
+            case "watches" -> Sort.by(direction, "watches");
+            case "minutes" -> Sort.by(direction, "minutesWatched");
+            case "lastWatched" -> Sort.by("neverWatched").and(Sort.by(direction, "lastWatchedAt"));
+            default -> throw new InvalidRequestException("Unknown sort field: " + order.getProperty());
+        };
+
+        return sort.and(Sort.by("id"));
     }
 }

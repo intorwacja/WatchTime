@@ -28,7 +28,7 @@ public record AdminStatsResponse(
     public record TopTitleResponse(
             String title,
             boolean isMovie,
-            long watches
+            long viewers
     ) {
     }
 }
