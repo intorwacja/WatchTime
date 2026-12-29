@@ -3,13 +3,10 @@ package com.intor.watchtime.repository;
 import com.intor.watchtime.dto.response.media.SeriesWatchInfo;
 import com.intor.watchtime.dto.response.WatchedViewResponse;
 import com.intor.watchtime.dto.response.media.MovieWatchInfo;
-import com.intor.watchtime.repository.projection.DailyMinutesProjection;
-import com.intor.watchtime.repository.projection.EpisodeWatchInfoProjection;
-import com.intor.watchtime.repository.projection.SeasonWatchInfoProjection;
-import com.intor.watchtime.repository.projection.UserStatsProjection;
-import com.intor.watchtime.repository.projection.UserStreakProjection;
+import com.intor.watchtime.repository.projection.*;
 import com.intor.watchtime.entity.Provider;
 import com.intor.watchtime.entity.Watch;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,6 +16,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -261,4 +259,46 @@ public interface WatchRepository extends JpaRepository<Watch, UUID> {
                                              @Param("seasonNumber") int seasonNumber,
                                              @Param("episodeNumber") int episodeNumber,
                                              @Param("userId") UUID userId);
+
+    @Query("""
+    SELECT new com.intor.watchtime.repository.projection.AdminWatchTotalsProjection(
+        COUNT(DISTINCT w.user.id),
+        COUNT(CASE WHEN e IS NULL THEN 1 END),
+        COUNT(CASE WHEN e IS NOT NULL THEN 1 END),
+        coalesce(SUM(CASE WHEN e IS NULL THEN m.runtimeMinutes ELSE e.runtimeMinutes END), 0)
+    )
+    FROM Watch w
+    JOIN w.media m
+    LEFT JOIN w.episode e
+    WHERE w.watchedAt >= :from
+""")
+    AdminWatchTotalsProjection findTotalsSince(@Param("from") Instant from);
+
+    @Query("""
+    SELECT new com.intor.watchtime.repository.projection.TopTitleProjection(
+        m.title, m.isMovie, COUNT(DISTINCT w.user.id)
+    )
+    FROM Watch w
+    JOIN w.media m
+    WHERE w.watchedAt >= :from
+    GROUP BY m.id, m.title, m.isMovie
+    ORDER BY COUNT(DISTINCT w.user.id) DESC, MAX(w.watchedAt) DESC
+""")
+    List<TopTitleProjection> findTopTitles(@Param("from") Instant from, Limit limit);
+
+    @Query(nativeQuery = true, value = """
+  SELECT d.day::date AS "day",
+         COUNT(w.id) FILTER (WHERE w.episode_id IS NULL) AS "movies",
+         COUNT(w.episode_id) AS "episodes"
+  FROM generate_series(CAST(:fromDay AS date), CAST(:toDay AS date), interval '1 day') AS d(day)
+  LEFT JOIN watches w
+         ON w.watched_at >= :from
+        AND (w.watched_at AT TIME ZONE 'UTC' AT TIME ZONE :zone)::date = d.day::date
+  GROUP BY d.day
+  ORDER BY d.day
+  """)
+    List<DailyWatchesProjection> findDailyWatches(@Param("zone") String zone,
+                                                  @Param("fromDay") LocalDate fromDay,
+                                                  @Param("toDay") LocalDate toDay,
+                                                  @Param("from") Instant from);
 }
