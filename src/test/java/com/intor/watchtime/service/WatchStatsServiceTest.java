@@ -59,7 +59,7 @@ class WatchStatsServiceTest {
     void returnsNoWatchedMarkersForAnonymousVisitor() {
         givenNobodySignedIn();
 
-        assertThat(watchStatsService.getWatchedExternalIds(Set.of(603L, 1396L), Provider.TMDB)).isEmpty();
+        assertThat(watchStatsService.getWatchedExternalIds(Set.of(603L, 1396L), Provider.TMDB, true)).isEmpty();
 
         verifyNoInteractions(watchRepository);
     }

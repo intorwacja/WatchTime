@@ -34,6 +34,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -74,12 +75,22 @@ class WatchServiceTest {
         return User.builder().id(USER_ID).issuer("https://issuer.example.com/").subject("subject-1").build();
     }
 
-    private static Media series(long externalShowId) {
+    private static Media series() {
         return Media.builder()
                 .id(MEDIA_ID)
-                .externalShowId(externalShowId)
+                .externalShowId(99L)
                 .title("Some series")
                 .isMovie(false)
+                .provider(Provider.TMDB)
+                .build();
+    }
+
+    private static Media movie(long externalShowId) {
+        return Media.builder()
+                .id(UUID.randomUUID())
+                .externalShowId(externalShowId)
+                .title("Some movie")
+                .isMovie(true)
                 .provider(Provider.TMDB)
                 .build();
     }
@@ -108,11 +119,11 @@ class WatchServiceTest {
     @Test
     @DisplayName("marking a partially watched season stores only the missing episodes, but records a watch for every one")
     void createForSeason_persistsOnlyMissingEpisodesButWatchesEveryOne() {
-        Media media = series(99L);
+        Media media = series();
         Episode existing = episode(2);
 
         when(currentUserService.get()).thenReturn(user());
-        when(mediaRepository.findByExternalShowIdAndProvider(eq(99L), any())).thenReturn(Optional.of(media));
+        when(mediaRepository.findByExternalShowIdAndProviderAndIsMovie(eq(99L), any(), eq(false))).thenReturn(Optional.of(media));
         when(externalMediaService.getSeasonDetails(99L, 1)).thenReturn(season(1, 2, 3));
         when(episodeRepository.findAllByMediaAndSeasonNumber(media, 1)).thenReturn(List.of(existing));
         when(mediaMapper.toEpisodeEntity(any(), eq(media)))
@@ -137,10 +148,10 @@ class WatchServiceTest {
     @Test
     @DisplayName("marking an already stored season reuses its episodes instead of duplicating them")
     void createForSeason_reusesExistingEpisodes_withoutPersistingAnyNewOnes() {
-        Media media = series(99L);
+        Media media = series();
 
         when(currentUserService.get()).thenReturn(user());
-        when(mediaRepository.findByExternalShowIdAndProvider(eq(99L), any())).thenReturn(Optional.of(media));
+        when(mediaRepository.findByExternalShowIdAndProviderAndIsMovie(eq(99L), any(), eq(false))).thenReturn(Optional.of(media));
         when(externalMediaService.getSeasonDetails(99L, 1)).thenReturn(season(1, 2));
         when(episodeRepository.findAllByMediaAndSeasonNumber(media, 1))
                 .thenReturn(List.of(episode(1), episode(2)));
@@ -158,8 +169,8 @@ class WatchServiceTest {
     @DisplayName("a series watch without a season and episode number is rejected as a bad request")
     void create_rejectsSeriesWatchWithoutEpisodeCoordinates() {
         when(currentUserService.get()).thenReturn(user());
-        when(mediaRepository.findByExternalShowIdAndProvider(eq(99L), any()))
-                .thenReturn(Optional.of(series(99L)));
+        when(mediaRepository.findByExternalShowIdAndProviderAndIsMovie(eq(99L), any(), eq(false)))
+                .thenReturn(Optional.of(series()));
 
         WatchRequest request = seriesRequest(null, 3);
 
@@ -172,10 +183,10 @@ class WatchServiceTest {
     @Test
     @DisplayName("an episode the provider does not know about fails as an upstream error, saving nothing")
     void create_failsWhenProviderDoesNotKnowTheEpisode() {
-        Media media = series(99L);
+        Media media = series();
 
         when(currentUserService.get()).thenReturn(user());
-        when(mediaRepository.findByExternalShowIdAndProvider(eq(99L), any())).thenReturn(Optional.of(media));
+        when(mediaRepository.findByExternalShowIdAndProviderAndIsMovie(eq(99L), any(), eq(false))).thenReturn(Optional.of(media));
         when(episodeRepository.findByMediaAndSeasonNumberAndEpisodeNumber(media, 1, 5))
                 .thenReturn(Optional.empty());
         when(externalMediaService.getSeasonDetails(99L, 1)).thenReturn(season(1, 2));
@@ -196,7 +207,7 @@ class WatchServiceTest {
         Watch watch = Watch.builder()
                 .id(UUID.randomUUID())
                 .user(user())
-                .media(series(99L))
+                .media(series())
                 .episode(episode(1))
                 .watchedAt(original)
                 .build();
@@ -216,8 +227,8 @@ class WatchServiceTest {
     @Test
     @DisplayName("pointing an update at a different title swaps the media and drops the episode")
     void update_swapsMedia_whenExternalIdChanged() {
-        Media current = series(99L);
-        Media replacement = series(123L);
+        Media current = series();
+        Media replacement = movie(123L);
         Watch watch = Watch.builder()
                 .id(UUID.randomUUID())
                 .user(user())
@@ -227,7 +238,7 @@ class WatchServiceTest {
 
         when(currentUserService.get()).thenReturn(user());
         when(watchRepository.findByIdAndUserId(watch.getId(), USER_ID)).thenReturn(Optional.of(watch));
-        when(mediaRepository.findByExternalShowIdAndProvider(eq(123L), any())).thenReturn(Optional.of(replacement));
+        when(mediaRepository.findByExternalShowIdAndProviderAndIsMovie(eq(123L), any(), eq(true))).thenReturn(Optional.of(replacement));
         when(watchRepository.save(any())).thenAnswer(call -> call.getArgument(0));
 
         watchService.update(watch.getId(), new WatchRequest(123L, null, null, true, null, null, null, null));
@@ -239,7 +250,7 @@ class WatchServiceTest {
     @Test
     @DisplayName("an update for the same title never looks the media up again")
     void update_leavesMediaAlone_whenExternalIdMatches() {
-        Media current = series(99L);
+        Media current = series();
         Watch watch = Watch.builder()
                 .id(UUID.randomUUID())
                 .user(user())
@@ -249,12 +260,38 @@ class WatchServiceTest {
 
         when(currentUserService.get()).thenReturn(user());
         when(watchRepository.findByIdAndUserId(watch.getId(), USER_ID)).thenReturn(Optional.of(watch));
+        when(episodeRepository.findByMediaAndSeasonNumberAndEpisodeNumber(current, 1, 1))
+                .thenReturn(Optional.of(episode(1)));
+        when(watchRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        watchService.update(watch.getId(), seriesRequest(1, 1));
+
+        assertThat(watch.getMedia()).isSameAs(current);
+        verify(mediaRepository, never()).findByExternalShowIdAndProviderAndIsMovie(anyLong(), any(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("a movie and a series sharing an external id are different titles, so the update swaps the media")
+    void update_swapsMedia_whenOnlyTypeChanged() {
+        Media replacement = movie(99L);
+        Watch watch = Watch.builder()
+                .id(UUID.randomUUID())
+                .user(user())
+                .media(series())
+                .episode(episode(1))
+                .watchedAt(Instant.parse("2026-01-01T20:00:00Z"))
+                .build();
+
+        when(currentUserService.get()).thenReturn(user());
+        when(watchRepository.findByIdAndUserId(watch.getId(), USER_ID)).thenReturn(Optional.of(watch));
+        when(mediaRepository.findByExternalShowIdAndProviderAndIsMovie(eq(99L), any(), eq(true)))
+                .thenReturn(Optional.of(replacement));
         when(watchRepository.save(any())).thenAnswer(call -> call.getArgument(0));
 
         watchService.update(watch.getId(), new WatchRequest(99L, null, null, true, null, null, null, null));
 
-        assertThat(watch.getMedia()).isSameAs(current);
-        verify(mediaRepository, never()).findByExternalShowIdAndProvider(anyLong(), any());
+        assertThat(watch.getMedia()).isSameAs(replacement);
+        assertThat(watch.getEpisode()).isNull();
     }
 
     @Test

@@ -9,8 +9,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "media",
     uniqueConstraints = @UniqueConstraint(
-            name = "uq_media_provider_external_id",
-            columnNames = {"external_show_id", "provider"})
+            name = "uq_media_provider_external_id_is_movie",
+            columnNames = {"external_show_id", "provider", "is_movie"})
 )
 @Getter
 @Setter

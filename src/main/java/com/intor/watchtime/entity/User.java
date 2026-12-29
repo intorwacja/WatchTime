@@ -2,11 +2,13 @@ package com.intor.watchtime.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users",
     uniqueConstraints = @UniqueConstraint(
             name = "uq_users_issuer_subject",
@@ -36,6 +38,14 @@ public class User {
     private String pictureUrl;
 
     private int lastSeenChangelogId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private Role role = Role.USER;
+
+    @Column(nullable = false)
+    private boolean blocked;
 
     @Column(updatable = false)
     private Instant createdAt;

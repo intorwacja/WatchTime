@@ -1,0 +1,8 @@
+ALTER TABLE users
+    ADD role VARCHAR(20) NOT NULL DEFAULT 'USER';
+
+ALTER TABLE users
+    ADD blocked BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE users
+    ADD CONSTRAINT ck_users_role CHECK (role IN ('USER', 'ADMIN'));

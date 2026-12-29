@@ -10,5 +10,5 @@ import java.util.UUID;
 
 @Repository
 public interface MediaRepository extends JpaRepository<Media, UUID> {
-    Optional<Media> findByExternalShowIdAndProvider(Long externalShowId, Provider provider);
+    Optional<Media> findByExternalShowIdAndProviderAndIsMovie(Long externalShowId, Provider provider, boolean isMovie);
 }

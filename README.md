@@ -60,7 +60,7 @@ A few choices I made deliberately, and why:
 
 ## Running locally
 
-**Prerequisites:** JDK 25, Docker (for PostgreSQL and Redis), a TMDB API key and an Auth0 application (Regular Web Application).
+**Prerequisites:** JDK 25, Docker (for PostgreSQL and Redis), a TMDB API key and two Auth0 applications: a Regular Web Application for login, and a Machine to Machine application authorized for the Management API with the `update:users` and `delete:users` scopes, used by the admin actions.
 
 **1. Start the databases.** Compose also loads `docker-compose.override.yml`, which is what publishes the ports for local access; the base file publishes nothing on its own.
 
@@ -83,6 +83,8 @@ REDIS_PASSWORD=watchtime
 
 AUTH0_CLIENT_ID=...
 AUTH0_CLIENT_SECRET=...
+AUTH0_MGMT_CLIENT_ID=...
+AUTH0_MGMT_CLIENT_SECRET=...
 AUTH0_ISSUER_URI=https://<tenant>.<region>.auth0.com/
 
 APP_FRONTEND_URL=<frontend-origin>
@@ -107,7 +109,7 @@ All properties live in `application.properties`, with per-profile overrides in `
 ./mvnw test
 ```
 
-34 unit tests covering the parts with real branching: recording a season when some episodes are already stored, the guards around missing or unknown episodes, which error a failed delete reports, resolving the signed-in account, what an anonymous visitor sees, the TMDB response mapping, and which changelog entries a user hasn't seen yet.
+Tests cover the parts with real branching: recording a season when some episodes are already stored, the guards around missing or unknown episodes, which error a failed delete reports, resolving the signed-in account, what an anonymous visitor sees, the TMDB response mapping, which changelog entries a user hasn't seen yet, and who can reach the admin endpoints.
 
 ## Deployment
 

@@ -52,9 +52,9 @@ public class WatchStatsService {
                 .orElseGet(Map::of);
     }
 
-    public Set<Long> getWatchedExternalIds(Set<Long> externalIds, Provider provider) {
+    public Set<Long> getWatchedExternalIds(Set<Long> externalIds, Provider provider, boolean isMovie) {
         return currentUserId()
-                .map(userId -> watchRepository.findWatchedExternalIds(externalIds, provider, userId))
+                .map(userId -> watchRepository.findWatchedExternalIds(externalIds, provider, isMovie, userId))
                 .orElseGet(Set::of);
     }
 
