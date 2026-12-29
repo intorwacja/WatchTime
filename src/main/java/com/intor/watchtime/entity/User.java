@@ -2,11 +2,13 @@ package com.intor.watchtime.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users",
     uniqueConstraints = @UniqueConstraint(
             name = "uq_users_issuer_subject",
