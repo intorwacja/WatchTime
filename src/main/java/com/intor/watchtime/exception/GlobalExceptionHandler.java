@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -60,5 +61,11 @@ public class GlobalExceptionHandler {
     ProblemDetail handleIdentityProvider(RuntimeException exception) {
         log.warn("Identity provider failed: {}", exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "Identity provider is currently unavailable");
+    }
+
+    @ExceptionHandler(ResourceAccessException.class)
+    ProblemDetail handleUnreachableService(ResourceAccessException exception) {
+        log.warn("External service unreachable: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "External service is currently unavailable");
     }
 }

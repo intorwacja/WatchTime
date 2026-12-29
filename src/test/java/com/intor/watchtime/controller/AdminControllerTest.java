@@ -33,6 +33,7 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.List;
 import java.util.Optional;
@@ -323,7 +324,8 @@ class AdminControllerTest {
                 arguments(new ResourceNotFoundException("User", USER_ID), 404),
                 arguments(new SelfModificationException(), 409),
                 arguments(new IdentityProviderException("Auth0 error: 500"), 502),
-                arguments(new OAuth2AuthorizationException(new OAuth2Error("access_denied")), 502));
+                arguments(new OAuth2AuthorizationException(new OAuth2Error("access_denied")), 502),
+                arguments(new ResourceAccessException("Connection refused"), 502));
     }
 
     private static MockHttpServletRequestBuilder action(HttpMethod method, String path, String body) {
