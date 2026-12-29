@@ -95,12 +95,14 @@ public class Auth0ClientConfig {
     }
 
     private static RestClient tokenRestClient() {
+        OAuth2ErrorResponseErrorHandler errorHandler = new OAuth2ErrorResponseErrorHandler();
         return RestClient.builder()
                 .requestFactory(requestFactory())
                 .configureMessageConverters(converters -> converters
                         .addCustomConverter(new FormHttpMessageConverter())
                         .addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
-                .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
+                .defaultStatusHandler(HttpStatusCode::isError, (request, response) ->
+                        errorHandler.handleError(request.getURI(), request.getMethod(), response))
                 .build();
     }
 
