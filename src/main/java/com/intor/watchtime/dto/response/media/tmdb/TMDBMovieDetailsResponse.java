@@ -11,5 +11,6 @@ public record TMDBMovieDetailsResponse(
         @JsonProperty("release_date") String releaseDate,
         @JsonProperty("poster_path") String posterPath,
         @JsonProperty("backdrop_path") String backdropPath,
-        TMDBCredits credits
+        TMDBCredits credits,
+        @JsonProperty("watch/providers") TMDBWatchProviders watchProviders
 ) {}

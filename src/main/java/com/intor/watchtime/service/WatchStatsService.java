@@ -9,6 +9,7 @@ import com.intor.watchtime.repository.projection.SeasonWatchInfoProjection;
 import com.intor.watchtime.entity.Provider;
 import com.intor.watchtime.entity.User;
 import com.intor.watchtime.repository.WatchRepository;
+import com.intor.watchtime.util.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

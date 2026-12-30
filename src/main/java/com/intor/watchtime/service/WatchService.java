@@ -22,6 +22,7 @@ import com.intor.watchtime.mapper.WatchMapper;
 import com.intor.watchtime.repository.EpisodeRepository;
 import com.intor.watchtime.repository.MediaRepository;
 import com.intor.watchtime.repository.WatchRepository;
+import com.intor.watchtime.util.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

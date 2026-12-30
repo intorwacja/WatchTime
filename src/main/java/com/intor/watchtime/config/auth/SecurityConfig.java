@@ -2,7 +2,7 @@ package com.intor.watchtime.config.auth;
 
 import com.intor.watchtime.entity.Role;
 import com.intor.watchtime.exception.LoginDeniedException;
-import com.intor.watchtime.service.CurrentUserService;
+import com.intor.watchtime.util.CurrentUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;

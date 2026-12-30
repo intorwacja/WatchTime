@@ -1,4 +1,4 @@
-package com.intor.watchtime.service;
+package com.intor.watchtime.util;
 
 import com.intor.watchtime.entity.User;
 import com.intor.watchtime.repository.UserRepository;
