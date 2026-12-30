@@ -1,7 +1,10 @@
 package com.intor.watchtime.dto.response.media;
 
+import lombok.Builder;
+
 import java.util.List;
 
+@Builder
 public record MovieDetailsResponse(
         String title,
         String overview,
@@ -12,6 +15,7 @@ public record MovieDetailsResponse(
         String posterPath,
         String backdropPath,
         List<CastMember> cast,
-        MovieWatchInfo movieWatchInfo
+        MovieWatchInfo movieWatchInfo,
+        WatchProviders watchProviders
 ) {
 }
