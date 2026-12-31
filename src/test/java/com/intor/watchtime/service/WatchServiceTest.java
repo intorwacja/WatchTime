@@ -16,6 +16,7 @@ import com.intor.watchtime.mapper.WatchMapper;
 import com.intor.watchtime.repository.EpisodeRepository;
 import com.intor.watchtime.repository.MediaRepository;
 import com.intor.watchtime.repository.WatchRepository;
+import com.intor.watchtime.util.CurrentUserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

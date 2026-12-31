@@ -11,7 +11,7 @@ import com.intor.watchtime.exception.InvalidRequestException;
 import com.intor.watchtime.exception.ResourceNotFoundException;
 import com.intor.watchtime.exception.SelfModificationException;
 import com.intor.watchtime.service.AdminService;
-import com.intor.watchtime.service.CurrentUserService;
+import com.intor.watchtime.util.CurrentUserService;
 import com.intor.watchtime.service.UserFilter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

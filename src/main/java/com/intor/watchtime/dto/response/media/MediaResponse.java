@@ -1,5 +1,8 @@
 package com.intor.watchtime.dto.response.media;
 
+import lombok.Builder;
+
+@Builder
 public record MediaResponse(
         Long id,
         String title,

@@ -1,7 +1,7 @@
 package com.intor.watchtime.controller;
 
 import com.intor.watchtime.dto.response.UserResponse;
-import com.intor.watchtime.service.CurrentUserService;
+import com.intor.watchtime.util.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

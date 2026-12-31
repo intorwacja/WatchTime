@@ -2,6 +2,7 @@ package com.intor.watchtime.service;
 
 import com.intor.watchtime.entity.User;
 import com.intor.watchtime.repository.UserRepository;
+import com.intor.watchtime.util.CurrentUserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -15,6 +15,7 @@ public record TMDBSeriesDetailsResponse(
         @JsonProperty("number_of_seasons") int numberOfSeasons,
         @JsonProperty("number_of_episodes") int numberOfEpisodes,
         List<TMDBSeason> seasons,
-        @JsonProperty("aggregate_credits") TMDBAggregateCredits aggregateCredits
+        @JsonProperty("aggregate_credits") TMDBAggregateCredits aggregateCredits,
+        @JsonProperty("watch/providers") TMDBWatchProviders watchProviders
 ) {
 }

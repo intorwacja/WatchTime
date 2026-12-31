@@ -1,7 +1,10 @@
 package com.intor.watchtime.dto.response.media;
 
+import lombok.Builder;
+
 import java.util.List;
 
+@Builder
 public record SeriesDetailsResponse(
         String title,
         String overview,
@@ -14,8 +17,10 @@ public record SeriesDetailsResponse(
         int numberOfEpisodes,
         SeriesWatchInfo watchInfo,
         List<CastMember> cast,
-        List<Season> seasons
+        List<Season> seasons,
+        WatchProviders watchProviders
 ) {
+    @Builder
     public record Season(
             int seasonNumber,
             String name,

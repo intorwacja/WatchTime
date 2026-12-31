@@ -5,8 +5,10 @@ import com.intor.watchtime.dto.response.media.*;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBMovieDetailsResponse;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBPage;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBResponse;
+import com.intor.watchtime.dto.response.media.tmdb.TMDBSeriesDetailsResponse;
 import com.intor.watchtime.entity.Provider;
 import com.intor.watchtime.mapper.TMDBMediaMapper;
+import com.intor.watchtime.util.CountryResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ class TMDBExternalMediaService implements ExternalMediaService {
     private final TMDBClient tmdbClient;
     private final TMDBMediaMapper tmdbMediaMapper;
     private final WatchStatsService watchStatsService;
+    private final CountryResolver countryResolver;
 
     @Override
     public MediaPageResponse getTrendingAll(TimeWindow timeWindow, int page) {
@@ -41,16 +44,17 @@ class TMDBExternalMediaService implements ExternalMediaService {
 
     @Override
     public MovieDetailsResponse getMovieDetails(Long id) {
-        TMDBMovieDetailsResponse response = tmdbClient.getMovieDetails(id, "credits");
+        TMDBMovieDetailsResponse response = tmdbClient.getMovieDetails(id, "credits,watch/providers");
         MovieWatchInfo movieWatchInfo = watchStatsService.getMovieWatchStats(id, provider);
-        return tmdbMediaMapper.toMovieDetailsResponse(response, movieWatchInfo);
+        return tmdbMediaMapper.toMovieDetailsResponse(response, movieWatchInfo, countryResolver.resolve());
     }
 
     @Override
     public SeriesDetailsResponse getSeriesDetails(Long id) {
         Map<Integer, SeasonWatchInfo> seasonsWatchInfo = watchStatsService.getSeasonsWatchStats(id, provider);
         SeriesWatchInfo seriesWatchInfo = watchStatsService.getSeriesWatchStats(id, provider);
-        return tmdbMediaMapper.toSeriesDetailsResponse(tmdbClient.getSeriesDetails(id, "aggregate_credits"), seriesWatchInfo, seasonsWatchInfo);
+        TMDBSeriesDetailsResponse response = tmdbClient.getSeriesDetails(id, "aggregate_credits,watch/providers");
+        return tmdbMediaMapper.toSeriesDetailsResponse(response, seriesWatchInfo, seasonsWatchInfo, countryResolver.resolve());
     }
 
     @Override

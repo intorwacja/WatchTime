@@ -5,6 +5,7 @@ import com.intor.watchtime.dto.response.UserStatsResponse;
 import com.intor.watchtime.exception.InvalidRequestException;
 import com.intor.watchtime.repository.WatchRepository;
 import com.intor.watchtime.repository.projection.DailyMinutesProjection;
+import com.intor.watchtime.util.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

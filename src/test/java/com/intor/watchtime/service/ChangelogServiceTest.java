@@ -6,6 +6,7 @@ import com.intor.watchtime.entity.User;
 import com.intor.watchtime.exception.InvalidRequestException;
 import com.intor.watchtime.mapper.ChangelogMapper;
 import com.intor.watchtime.repository.UserRepository;
+import com.intor.watchtime.util.CurrentUserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

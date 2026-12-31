@@ -18,6 +18,7 @@ import com.intor.watchtime.repository.projection.AdminWatchTotalsProjection;
 import com.intor.watchtime.repository.projection.UserCountsProjection;
 import com.intor.watchtime.service.auth.Auth0PasswordService;
 import com.intor.watchtime.service.auth.UserSessionService;
+import com.intor.watchtime.util.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.*;
