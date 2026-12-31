@@ -43,5 +43,18 @@
         "en": "Fixed an issue where some movies and series could get mixed up."
       }
     ]
+  },
+  {
+    "id": 4,
+    "version": "1.0.0-beta.6",
+    "date": "2026-12-31",
+    "title": {
+      "en": "Where to watch"
+    },
+    "changes": [
+      {
+        "en": "Movie and series pages now show where you can watch them in your country."
+      }
+    ]
   }
 ]
