@@ -18,7 +18,8 @@ public record SeriesDetailsResponse(
         SeriesWatchInfo watchInfo,
         List<CastMember> cast,
         List<Season> seasons,
-        WatchProviders watchProviders
+        WatchProviders watchProviders,
+        String trailerKey
 ) {
     @Builder
     public record Season(

@@ -7,6 +7,7 @@ import com.intor.watchtime.dto.response.media.WatchProviders;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBMovieDetailsResponse;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBResponse;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBSeriesDetailsResponse;
+import com.intor.watchtime.dto.response.media.tmdb.TMDBVideos;
 import com.intor.watchtime.dto.response.media.tmdb.TMDBWatchProviders;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,9 +73,9 @@ class TMDBMediaMapperTest {
     @DisplayName("details survive a provider response that omits every optional section")
     void toleratesMissingOptionalSections() {
         TMDBMovieDetailsResponse movie = new TMDBMovieDetailsResponse(
-                "The Matrix", "overview", 136, 8.2, 100, "1999-03-30", null, null, null, null);
+                "The Matrix", "overview", 136, 8.2, 100, "1999-03-30", null, null, null, null, null);
         TMDBSeriesDetailsResponse series = new TMDBSeriesDetailsResponse(
-                "Breaking Bad", "overview", 8.9, 100, "2008-01-20", null, null, 5, 62, null, null, null);
+                "Breaking Bad", "overview", 8.9, 100, "2008-01-20", null, null, 5, 62, null, null, null, null);
 
         MovieDetailsResponse movieResult = mapper.toMovieDetailsResponse(movie, null, "PL");
         SeriesDetailsResponse seriesResult = mapper.toSeriesDetailsResponse(series, null, Map.of(), "PL");
@@ -82,8 +83,46 @@ class TMDBMediaMapperTest {
         assertThat(movieResult.cast()).isEmpty();
         assertThat(seriesResult.cast()).isEmpty();
         assertThat(seriesResult.seasons()).isEmpty();
-        assertThat(movieResult.watchProviders()).isEqualTo(noProvidersIn("PL"));
-        assertThat(seriesResult.watchProviders()).isEqualTo(noProvidersIn("PL"));
+        assertThat(movieResult.watchProviders()).isEqualTo(noProvidersIn());
+        assertThat(seriesResult.watchProviders()).isEqualTo(noProvidersIn());
+        assertThat(movieResult.trailerKey()).isNull();
+        assertThat(seriesResult.trailerKey()).isNull();
+    }
+
+    @Test
+    @DisplayName("an official YouTube trailer wins over an earlier unofficial one")
+    void prefersOfficialTrailer() {
+        assertThat(trailerKeyFor(
+                video("teaser", "YouTube", "Teaser", true),
+                video("vimeo", "Vimeo", "Trailer", true),
+                video("fan", "YouTube", "Trailer", false),
+                video("official", "YouTube", "Trailer", true))).isEqualTo("official");
+    }
+
+    @Test
+    @DisplayName("an unofficial YouTube trailer is used when there is no official one")
+    void fallsBackToUnofficialTrailer() {
+        assertThat(trailerKeyFor(
+                video("teaser", "YouTube", "Teaser", true),
+                video("fan", "YouTube", "Trailer", false))).isEqualTo("fan");
+    }
+
+    @Test
+    @DisplayName("teasers and videos outside YouTube do not count as a trailer")
+    void returnsNoTrailerWhenNothingMatches() {
+        assertThat(trailerKeyFor(
+                video("teaser", "YouTube", "Teaser", true),
+                video("vimeo", "Vimeo", "Trailer", true))).isNull();
+    }
+
+    @Test
+    @DisplayName("a series gets its trailer too")
+    void mapsSeriesTrailer() {
+        TMDBSeriesDetailsResponse series = new TMDBSeriesDetailsResponse(
+                "Breaking Bad", "overview", 8.9, 100, "2008-01-20", null, null, 5, 62, null, null, null,
+                new TMDBVideos(List.of(video("official", "YouTube", "Trailer", true))));
+
+        assertThat(mapper.toSeriesDetailsResponse(series, null, Map.of(), "PL").trailerKey()).isEqualTo("official");
     }
 
     @Test
@@ -115,19 +154,30 @@ class TMDBMediaMapperTest {
                         List.of(provider(4, "American", 0)), null, null, null, null)));
 
         assertThat(mapper.toMovieDetailsResponse(movieWith(watchProviders), null, "PL").watchProviders())
-                .isEqualTo(noProvidersIn("PL"));
+                .isEqualTo(noProvidersIn());
     }
 
     private static TMDBMovieDetailsResponse movieWith(TMDBWatchProviders watchProviders) {
         return new TMDBMovieDetailsResponse(
-                "The Matrix", "overview", 136, 8.2, 100, "1999-03-30", null, null, null, watchProviders);
+                "The Matrix", "overview", 136, 8.2, 100, "1999-03-30", null, null, null, watchProviders, null);
+    }
+
+    private String trailerKeyFor(TMDBVideos.TMDBVideo... videos) {
+        TMDBMovieDetailsResponse movie = new TMDBMovieDetailsResponse(
+                "The Matrix", "overview", 136, 8.2, 100, "1999-03-30", null, null, null, null,
+                new TMDBVideos(List.of(videos)));
+        return mapper.toMovieDetailsResponse(movie, null, "PL").trailerKey();
+    }
+
+    private static TMDBVideos.TMDBVideo video(String key, String site, String type, boolean official) {
+        return new TMDBVideos.TMDBVideo(key, site, type, official);
     }
 
     private static TMDBWatchProviders.TMDBProvider provider(long id, String name, int displayPriority) {
         return new TMDBWatchProviders.TMDBProvider(id, name, "/logo.png", displayPriority);
     }
 
-    private static WatchProviders noProvidersIn(String country) {
-        return new WatchProviders(country, null, List.of(), List.of(), List.of(), List.of(), List.of());
+    private static WatchProviders noProvidersIn() {
+        return new WatchProviders("PL", null, List.of(), List.of(), List.of(), List.of(), List.of());
     }
 }
