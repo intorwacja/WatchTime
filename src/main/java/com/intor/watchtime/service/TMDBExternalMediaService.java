@@ -44,7 +44,7 @@ class TMDBExternalMediaService implements ExternalMediaService {
 
     @Override
     public MovieDetailsResponse getMovieDetails(Long id) {
-        TMDBMovieDetailsResponse response = tmdbClient.getMovieDetails(id, "credits,watch/providers");
+        TMDBMovieDetailsResponse response = tmdbClient.getMovieDetails(id, "credits,watch/providers,videos");
         MovieWatchInfo movieWatchInfo = watchStatsService.getMovieWatchStats(id, provider);
         return tmdbMediaMapper.toMovieDetailsResponse(response, movieWatchInfo, countryResolver.resolve());
     }
@@ -53,7 +53,7 @@ class TMDBExternalMediaService implements ExternalMediaService {
     public SeriesDetailsResponse getSeriesDetails(Long id) {
         Map<Integer, SeasonWatchInfo> seasonsWatchInfo = watchStatsService.getSeasonsWatchStats(id, provider);
         SeriesWatchInfo seriesWatchInfo = watchStatsService.getSeriesWatchStats(id, provider);
-        TMDBSeriesDetailsResponse response = tmdbClient.getSeriesDetails(id, "aggregate_credits,watch/providers");
+        TMDBSeriesDetailsResponse response = tmdbClient.getSeriesDetails(id, "aggregate_credits,watch/providers,videos");
         return tmdbMediaMapper.toSeriesDetailsResponse(response, seriesWatchInfo, seasonsWatchInfo, countryResolver.resolve());
     }
 

@@ -16,6 +16,7 @@ public record MovieDetailsResponse(
         String backdropPath,
         List<CastMember> cast,
         MovieWatchInfo movieWatchInfo,
-        WatchProviders watchProviders
+        WatchProviders watchProviders,
+        String trailerKey
 ) {
 }

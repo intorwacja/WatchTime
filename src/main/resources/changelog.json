@@ -49,11 +49,14 @@
     "version": "1.0.0-beta.6",
     "date": "2026-12-31",
     "title": {
-      "en": "Where to watch"
+      "en": "Where to watch and trailers"
     },
     "changes": [
       {
         "en": "Movie and series pages now show where you can watch them in your country."
+      },
+      {
+        "en": "Added trailers to movie and series pages."
       }
     ]
   }

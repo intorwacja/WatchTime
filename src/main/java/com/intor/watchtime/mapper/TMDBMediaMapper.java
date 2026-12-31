@@ -66,6 +66,7 @@ public class TMDBMediaMapper {
                 .cast(cast.stream().map(this::toCastMember).toList())
                 .movieWatchInfo(movieWatchInfo)
                 .watchProviders(toWatchProviders(details.watchProviders(), country))
+                .trailerKey(findTrailerKey(details.videos()))
                 .build();
     }
 
@@ -89,6 +90,7 @@ public class TMDBMediaMapper {
                         .map(s -> toSeason(s, seasonsWatchInfo.get(s.seasonNumber())))
                         .toList())
                 .watchProviders(toWatchProviders(details.watchProviders(), country))
+                .trailerKey(findTrailerKey(details.videos()))
                 .build();
     }
 
@@ -180,5 +182,20 @@ public class TMDBMediaMapper {
                 .sorted(Comparator.comparingInt(TMDBWatchProviders.TMDBProvider::displayPriority))
                 .map(p -> new WatchProviders.WatchProvider(p.providerId(), p.providerName(), p.logoPath()))
                 .toList();
+    }
+
+    private String findTrailerKey(TMDBVideos videos) {
+        if (videos == null || videos.results() == null) {
+            return null;
+        }
+        List<TMDBVideos.TMDBVideo> trailers = videos.results().stream()
+                .filter(v -> "YouTube".equals(v.site()) && "Trailer".equals(v.type()))
+                .toList();
+        return trailers.stream()
+                .filter(TMDBVideos.TMDBVideo::official)
+                .findFirst()
+                .or(() -> trailers.stream().findFirst())
+                .map(TMDBVideos.TMDBVideo::key)
+                .orElse(null);
     }
 }
